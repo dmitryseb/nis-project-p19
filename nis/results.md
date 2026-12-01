@@ -10,7 +10,15 @@
 
 ## Обработанные данные
 
-[Расположение таблиц, графиков и промежуточных файлов.]
+Таблицы и графики второй контрольной точки — в `results/checkpoint-2/`:
+[weights.csv](../results/checkpoint-2/obs1/weights.csv),
+[CDF при двух схемах весов](../results/checkpoint-2/obs1/cold-start-cdf-two-weightings.png),
+[pur.csv](../results/checkpoint-2/obs2/pur.csv),
+[CDF PUR](../results/checkpoint-2/obs2/pur-cdf.png).
+
+Наблюдение 1, R5: при смене нормализации праздник и время после праздника
+меняются местами. По событиям 0,444703 и 0,446407 с, по функциям 0,424946
+и 0,423405 с.
 
 ## Повторение экспериментов и обработка данных
 
