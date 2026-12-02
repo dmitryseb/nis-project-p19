@@ -1,22 +1,21 @@
-"""Наблюдение 2: оценка Pod Utility Ratio подов R5 за день 30.
+"""Оценка Pod Utility Ratio подов R5 за день 30.
 
-В статье PUR = (время жизни пода − keep-alive) / длительность холодного
-старта. Время жизни авторы брали из журнала удаления подов, который
-не опубликован. По открытым данным первый автор советует считать под
-удалённым через минуту после обработки последнего запроса
-(sir-lab/data-release, issue #11). Отсюда оценка
+PUR в статье — (время жизни пода минус keep-alive) / длительность холодного
+старта. Журнал удаления подов не опубликован, поэтому по совету первого
+автора (sir-lab/data-release, issue #11) под считается удалённым через минуту
+после обработки последнего запроса:
 
     PUR = (конец последнего запроса − время старта) / длительность старта.
 
-Время старта — поле time события старта: первый запрос приходит в среднем
-через 15 мс после него и ждёт окончания старта. Конец запроса —
-time_frontend + totalCost_frontend, а если time_frontend пусто, то
-time_worker + totalCost_worker.
+Время старта — поле time события старта. Для подов в расчёте разность между
+первой меткой worker и меткой старта имеет медиану 14 мс и среднее 3,0 с,
+у 559 подов она больше минуты. Конец запроса — time_frontend
++ totalCost_frontend, а если time_frontend пусто, то time_worker
++ totalCost_worker.
 
-Выборка — поды с запросами в журнале за день 30 и с событием старта
-в тот же день, у которых последний запрос обработан раньше последней
-KEEP_ALIVE секунды дня (дальше под мог оставаться активным). Остальные
-поды в расчёт не входят, причина — в столбце status таблицы подов.
+В расчёт входят поды с событием старта в дне 30, у которых последний запрос
+обработан раньше последней минуты дня. Причина исключения остальных —
+в столбце status таблицы подов.
 
 Запуск из корня репозитория:
     python src/obs2_pur.py [--requests DIR] [--cold-starts DIR] [--out DIR]
@@ -43,10 +42,9 @@ IN_CALC = 'в расчёте'
 NO_START = 'старт раньше дня 30'
 NO_START_AT_ALL = 'старта нет за дни 0–30'
 LAST_MINUTE = 'последний запрос в последнюю минуту дня'
-# Под из отчёта: его PUR сверен вручную по строкам журнала и события старта.
-EXAMPLE_POD = ('pool22-300-128-0000030271', '388', '155')  # podID, funcName, userID
+# под из отчёта: его PUR сверен вручную по строкам журнала и события старта
+EXAMPLE_POD = ('pool22-300-128-0000030271', '388', '155')
 EXAMPLE_PUR = 3.090879  # (2592119.512 + 0.002361 − 2592118.357) / 0.374444
-BLUE, GRAY, TEXT, GRID = '#257de0', '#666666', '#191919', '#e6e6e6'
 
 
 def load_requests(path):
@@ -90,7 +88,8 @@ def pod_table(requests, cold_starts, day=DAY, day_end=DAY_END, keep_alive=KEEP_A
     pods.loc[without_start, 'status'] = [
         NO_START if key in earlier else NO_START_AT_ALL
         for key in pods[without_start][KEY].itertuples(index=False, name=None)]
-    pods.loc[~without_start & (pods.last_request_end > day_end - keep_alive), 'status'] = LAST_MINUTE
+    pods.loc[~without_start & (pods.last_request_end > day_end - keep_alive),
+             'status'] = LAST_MINUTE
     pods['funcID'] = (pods.funcName + '---' + pods.userID + '---'
                       + pods.podID.str.split('-').str[:3].str.join('-'))
     return pods.sort_values(KEY, ignore_index=True)
@@ -104,17 +103,23 @@ def summarize(pods, requests_total, cold_events):
     """Показатели по выборке: что вошло в расчёт и что получилось."""
     calc = in_calculation(pods)
     pur, single = calc.pur, calc.requests == 1
-    fmt = lambda n: f'{int(n):,}'.replace(',', ' ')
+    no_start = pods.status.isin([NO_START, NO_START_AT_ALL])
+
+    def fmt(n):
+        return f'{int(n):,}'.replace(',', ' ')
+
     rows = [
         ('запросов в журнале', fmt(requests_total)),
         ('событий старта в дне 30', fmt(cold_events)),
         ('из них соединены с запросами', fmt(pods.totalCost_cold_start.notna().sum())),
         ('подов в журнале', fmt(len(pods))),
         ('подов в расчёте', fmt(len(calc))),
-        (f'без старта в дне 30, старт был раньше (исключены)', fmt((pods.status == NO_START).sum())),
-        (f'без старта за дни 0–30 (исключены)', fmt((pods.status == NO_START_AT_ALL).sum())),
-        ('запросов в подах без старта', fmt(pods[pods.status.isin([NO_START, NO_START_AT_ALL])].requests.sum())),
-        ('последний запрос в последнюю минуту дня (исключены)', fmt((pods.status == LAST_MINUTE).sum())),
+        ('без старта в дне 30, старт был раньше (исключены)',
+         fmt((pods.status == NO_START).sum())),
+        ('без старта за дни 0–30 (исключены)', fmt((pods.status == NO_START_AT_ALL).sum())),
+        ('запросов в подах без старта', fmt(pods[no_start].requests.sum())),
+        ('последний запрос в последнюю минуту дня (исключены)',
+         fmt((pods.status == LAST_MINUTE).sum())),
         ('подов с одним запросом', f'{fmt(single.sum())} ({single.mean():.1%})'),
         ('медиана PUR', f'{pur.median():.3f}'),
         ('доля PUR < 1', f'{(pur < 1).mean():.1%}'),
@@ -129,28 +134,22 @@ def plot_cdf(pods, out):
     share = np.arange(1, len(pur) + 1) / len(pur)
     median = float(np.median(pur))
     fig, ax = plt.subplots(figsize=(7, 4))
-    ax.step(pur, share, where='post', color=BLUE, linewidth=2)
-    ax.plot([pur[0], median], [0.5, 0.5], color=GRAY, linewidth=0.8, linestyle='--')
-    ax.plot(median, 0.5, 'o', color=BLUE, markersize=8, markeredgecolor='white',
-            markeredgewidth=2, zorder=3)
-    ax.annotate(f'медиана {median:.2f}', (median, 0.5), xytext=(10, 0), textcoords='offset points',
-                va='center', color=TEXT, fontsize=10)
+    ax.step(pur, share, where='post', linewidth=2)
+    ax.plot(median, 0.5, 'o', markeredgecolor='white')
+    ax.annotate(f'медиана {median:.2f}', (median, 0.5), xytext=(10, 0),
+                textcoords='offset points', va='center')
     ax.set_xscale('log')
-    ax.set_xlim(0.1, None)  # как на рис. 17 статьи; шесть подов с оценкой ниже 0,1 не видны
+    ax.set_xlim(0.1, None)  # как на рис. 17 статьи
     ax.set_ylim(0, 1.02)
     ax.set_xlabel('PUR')
     ax.set_ylabel('Доля подов')
-    ax.set_title(f'R5, день {DAY}: CDF оценки Pod Utility Ratio, подов в расчёте {len(pur):,}'.replace(',', ' '),
-                 loc='left', color=TEXT)
-    ax.grid(axis='y', color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
+    count = f'{len(pur):,}'.replace(',', ' ')
+    ax.set_title(f'R5, день {DAY}: CDF оценки Pod Utility Ratio, подов в расчёте {count}',
+                 loc='left')
     for side in ('top', 'right'):
         ax.spines[side].set_visible(False)
-    for side in ('left', 'bottom'):
-        ax.spines[side].set_color('#cccccc')
-    ax.tick_params(colors=GRAY)
     fig.tight_layout()
-    fig.savefig(out / 'pur-cdf.png', dpi=150, facecolor='white')
+    fig.savefig(out / 'pur-cdf.png', dpi=150)
     plt.close(fig)
 
 
@@ -178,7 +177,8 @@ def main():
     cold_starts = load_cold_starts(args.cold_starts)
     pods = pod_table(requests, cold_starts)
 
-    table = pods.rename(columns={'time': 'cold_start_time', 'totalCost_cold_start': 'cold_start_duration'})
+    table = pods.rename(columns={'time': 'cold_start_time',
+                                 'totalCost_cold_start': 'cold_start_duration'})
     for column in ('first_request', 'last_request_end', 'cold_start_time'):
         table[column] = table[column].round(6)
     table['pur'] = table['pur'].round(6)

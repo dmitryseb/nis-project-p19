@@ -1,9 +1,8 @@
 """Наблюдение 1: две схемы весов на одном наборе функций.
 
 Набор — все функции группы хотя бы с одним холодным стартом.
-Схема «по событиям»: каждое событие весит одинаково, медиана по событиям.
-Схема «по функциям»: каждая функция весит одинаково, медиана пофункциональных
-медиан.
+«По событиям» — медиана длительностей всех событий группы.
+«По функциям» — медиана пофункциональных медиан.
 
 Запуск из корня репозитория:
     python src/obs1_weights.py [--cold-starts DIR] [--out DIR]
@@ -14,14 +13,16 @@ from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-PERIODS = ['до праздника', 'праздник', 'после праздника']  # дни 0–13, 14–23, 24–30
+R5_COLD_STARTS = ROOT / 'datasets/cold_start_dataset/cold_start/R5'
+# дни 0–13, 14–23, 24–30
+PERIODS = ['до праздника', 'праздник', 'после праздника']
 MONTH = 'весь месяц'
-# Числа демо на R5: README.md, docs/demo.md.
+# числа демо на R5 из README.md и docs/demo.md
 DEMO_R5 = {'событий': 805745, 'медиана': 0.447381, 'p95': 4.192305}
-BLUE, ORANGE = '#257de0', '#f47230'
 
 
 def load_cold_starts(path):
@@ -74,56 +75,41 @@ def check_hand_example():
         raise SystemExit('Ручной пример разошёлся.')
 
 
-def weighted_cdf(values, weights):
-    order = values.argsort()
-    return values[order], weights[order].cumsum() / weights.sum()
+def cdf(values):
+    values = np.sort(values)
+    return values, np.arange(1, len(values) + 1) / len(values)
 
 
 def plot_cdf(df, out):
-    """CDF длительности старта за месяц по событиям и по медианам функций."""
-    import numpy as np
-    function_medians = df.groupby('funcID').totalCost_cold_start.median().to_numpy()
     fig, ax = plt.subplots(figsize=(7, 4))
-    # (значения, подпись, цвет, доля для подписи)
-    for values, label, color, share in [
-        (df.totalCost_cold_start.to_numpy(), 'по событиям', BLUE, 0.3),
-        (function_medians, 'по функциям (медианы функций)', ORANGE, 0.75),
-    ]:
-        x, y = weighted_cdf(values, np.ones(len(values)))
-        ax.plot(x, y, color=color, linewidth=2, label=label)
-        at_share = x[y.searchsorted(share)]
-        ax.annotate(label, (at_share, share), xytext=(8, 0), textcoords='offset points',
-                    va='center', ha='right', color='#191919', fontsize=10)
+    ax.step(*cdf(df.totalCost_cold_start), where='post', label='по событиям')
+    ax.step(*cdf(df.groupby('funcID').totalCost_cold_start.median()), where='post',
+            label='по функциям (медианы функций)')
     ax.set_xscale('log')
     ax.set_ylim(0, 1.02)
     ax.set_xlabel('Длительность холодного старта, с')
     ax.set_ylabel('Доля')
-    ax.set_title('R5, дни 0–30: CDF при двух схемах весов', loc='left', color='#191919')
-    ax.legend(loc='lower right', frameon=False)
-    ax.grid(axis='y', color='#e6e6e6', linewidth=0.8)
-    ax.set_axisbelow(True)
+    ax.set_title('R5, дни 0–30: CDF при двух схемах весов', loc='left')
+    ax.legend(frameon=False)
     for side in ('top', 'right'):
         ax.spines[side].set_visible(False)
-    for side in ('left', 'bottom'):
-        ax.spines[side].set_color('#cccccc')
-    ax.tick_params(colors='#666666')
     fig.tight_layout()
-    fig.savefig(out / 'cold-start-cdf-two-weightings.png', dpi=150, facecolor='white')
+    fig.savefig(out / 'cold-start-cdf-two-weightings.png', dpi=150)
     plt.close(fig)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--cold-starts', default=ROOT / 'datasets/cold_start_dataset/cold_start/R5')
+    parser.add_argument('--cold-starts', default=R5_COLD_STARTS)
     parser.add_argument('--out', default=ROOT / 'results/checkpoint-2/obs1')
     args = parser.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
     df = load_cold_starts(args.cold_starts)
-    if Path(args.cold_starts).resolve() == Path(parser.get_default('cold_starts')).resolve():
+    if Path(args.cold_starts).resolve() == R5_COLD_STARTS.resolve():
         check_demo(df)
-    df['period'] = pd.cut(df.day, [-1, 13, 23, 30], labels=list(PERIODS))
+    df['period'] = pd.cut(df.day, [-1, 13, 23, 30], labels=PERIODS)
     month = df.assign(period=MONTH)
     table = pd.concat([compare_weights(df), compare_weights(month)], ignore_index=True)
     table.to_csv(out / 'weights.csv', index=False, float_format='%.8f')
