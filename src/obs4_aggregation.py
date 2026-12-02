@@ -8,7 +8,6 @@
     python src/obs4_aggregation.py [--cold-starts DIR] [--out DIR]
 """
 import argparse
-import math
 from pathlib import Path
 
 import matplotlib
@@ -16,6 +15,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy.stats import spearmanr
 
 from obs1_weights import load_cold_starts
 
@@ -48,12 +48,8 @@ def windows(events, step, metrics=None):
 
 
 def spearman(x, y):
-    rho = x.corr(y, method='spearman')
-    n = len(x)
-    if n < 4 or abs(rho) == 1:
-        return rho, float('nan')
-    z = math.atanh(rho) * math.sqrt((n - 3) / 1.06)
-    return rho, math.erfc(abs(z) / math.sqrt(2))
+    result = spearmanr(x, y)
+    return result.statistic, result.pvalue
 
 
 def correlations(events):

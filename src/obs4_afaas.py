@@ -81,7 +81,7 @@ def main():
 
     summary = pd.DataFrame(
         rows,
-        columns=["step_min", "afaas_events", "afaas_windows", "afaas_rho", "afaas_p_approx", "r5_windows", "r5_rho"],
+        columns=["step_min", "afaas_events", "afaas_windows", "afaas_rho", "afaas_p", "r5_windows", "r5_rho"],
     )
     OUT.mkdir(parents=True, exist_ok=True)
     summary.to_csv(OUT / "rho.csv", index=False, float_format="%.8g")
