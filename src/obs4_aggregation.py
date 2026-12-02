@@ -37,10 +37,12 @@ PAPER_R5 = {'deployCodeCost': 0.2, 'deployDependencyCost': 0.8, 'schedulingCost'
 SHORT = ['длит.', 'код', 'зависим.', 'планир.', 'pod', 'число']
 
 
-def windows(events, step):
+def windows(events, step, metrics=None):
     window = (events.time // step).astype('int64')
     grouped = events.groupby(window)
-    series = grouped[[c for c in COLUMNS if c != 'num_cold_starts']].mean()
+    if metrics is None:
+        metrics = [c for c in COLUMNS if c != 'num_cold_starts']
+    series = grouped[metrics].mean()
     series['num_cold_starts'] = grouped.size()
     return series
 

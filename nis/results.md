@@ -15,7 +15,9 @@
 [CDF при двух схемах весов](../results/checkpoint-2/obs1/cold-start-cdf-two-weightings.png),
 [pods_day30.csv](../results/checkpoint-2/obs2/pods_day30.csv),
 [pur.csv](../results/checkpoint-2/obs2/pur.csv),
-[CDF PUR](../results/checkpoint-2/obs2/pur-cdf.png).
+[CDF PUR](../results/checkpoint-2/obs2/pur-cdf.png),
+[наблюдение 4 на AFaaS и R5](../results/checkpoint-2/afaas/obs4/rho.csv),
+[график корреляции для трёх размеров окна](../results/checkpoint-2/afaas/obs4/rho-by-step.png).
 
 Наблюдение 1, R5: при смене нормализации праздник и время после праздника
 меняются местами. По событиям 0,444703 и 0,446407 с, по функциям 0,424946

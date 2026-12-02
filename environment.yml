@@ -6,6 +6,7 @@ dependencies:
   - python=3.10
   - anaconda::numpy=1.26.0
   - anaconda::pandas=2.2.1
+  - anaconda::scipy=1.15
   - conda-forge::matplotlib=3.8.2
   - conda-forge::seaborn=0.13.2
   - conda-forge::dask=2024.3.1
