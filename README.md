@@ -20,9 +20,10 @@
 bash scripts/run_checkpoint2.sh
 ```
 
-Команда проверяет [исходные файлы](data/README.md), выполняет наблюдения 1 и 2 на Huawei R5 с их встроенными проверками и сравнивает длительности холодных стартов AFaaS и R5. Затем она выполняет **наблюдение 4 на R5 и AFaaS** для окон 1, 15 и 60 минут, сохраняет сравнение и запускает тесты. При повторном запуске загрузчик использует проверенные локальные файлы.
+Команда проверяет [исходные файлы](data/README.md), выполняет наблюдения 1 и 2 на Huawei R5 с их встроенными проверками и сравнивает длительности холодных стартов AFaaS и R5. Затем она выполняет **наблюдение 4 на R2–R5 и AFaaS** для окон 1, 15 и 60 минут, сохраняет сравнение и запускает тесты. При повторном запуске загрузчик использует проверенные локальные файлы.
 
-Для длительности старта доступны [медианы и p95](results/checkpoint-2/afaas/summary.csv) и [CDF](results/checkpoint-2/afaas/cold-start-cdf.png). В наблюдении 4 [расчёт для R5](src/obs4_aggregation.py) строит [корреляции по периодам](results/checkpoint-2/obs4/rho.csv). [Расчёт для AFaaS](src/obs4_afaas.py) сопоставляет сутки AFaaS с 31 днём R5 по той же методике. [Таблица сравнения](results/checkpoint-2/afaas/obs4/rho.csv) и [график](results/checkpoint-2/afaas/obs4/rho-by-step.png) входят в [отчёт КТ2](nis/checkpoints/02.md#наблюдение-4-на-afaas). Команда `python -m pytest -q tests` запускает [проверки агрегации и знака корреляции](tests/test_obs4_aggregation.py).
+Для длительности старта доступны [медианы и p95](results/checkpoint-2/afaas/summary.csv) и [CDF](results/checkpoint-2/afaas/cold-start-cdf.png). В наблюдении 4 [расчёт для R5](src/obs4_aggregation.py) строит [корреляции по периодам](results/checkpoint-2/obs4/R5/rho.csv); для R2–R4 результаты лежат в соседних папках `results/checkpoint-2/obs4/<регион>/`. [Расчёт для AFaaS](src/obs4_afaas.py) сопоставляет сутки AFaaS с 31 днём R5 по той же методике. [Таблица сравнения](results/checkpoint-2/afaas/obs4/rho.csv) и [график](results/checkpoint-2/afaas/obs4/rho-by-step.png) входят в [отчёт КТ2](nis/checkpoints/02.md#наблюдение-4-на-afaas). Команда `python -m pytest -q tests` запускает [проверки агрегации и знака корреляции](tests/test_obs4_aggregation.py).
+
 
 ## Сокращённый запуск
 

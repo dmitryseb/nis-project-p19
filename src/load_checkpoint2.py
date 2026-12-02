@@ -8,7 +8,8 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data/raw"
-R5 = ROOT / "datasets/cold_start_dataset/cold_start/R5"
+COLD_STARTS = ROOT / "datasets/cold_start_dataset/cold_start"
+R5 = COLD_STARTS / "R5"
 REQUESTS = RAW / "R5-requests"
 AFAAS = RAW / "20250420.csv"
 COLD_ARCHIVE = RAW / "R5.zip"
@@ -26,6 +27,20 @@ SOURCES = {
     AFAAS: (
         "https://mdn.alipayobjects.com/rms_9e20d4/uri/file/as/20250420.csv",
         "eefd04b3115469ec342fc9a8f184b51d4e527beb3f20fe39f1cc16b3afec5c0f",
+    ),
+}
+OTHER_REGIONS = {
+    "R2": (
+        DRIVE + "1qjnBBH_yEOnxAG5vFPQwx6xyITZrrP8L",
+        "b5bb9105d097fb2805203a553703b297be386f2d85aacc673d3a3b917d59a4c5",
+    ),
+    "R3": (
+        DRIVE + "1WlUk-tQLao6mU0FoMx9YO2-HIMevEDjX",
+        "3cf5cea4ee81935f5dd8ccccd129da87a298607db318080734827face8f5a49c",
+    ),
+    "R4": (
+        DRIVE + "1YywoClXTZ1Q0jKfB2Y3Hgu0xh0lrDoBZ",
+        "d69cb19f880e17f373333216f90ff5db87a9f20096d21c3eb18b767e86b135ba",
     ),
 }
 
@@ -101,3 +116,7 @@ if __name__ == "__main__":
         prepare_source(path, url, expected)
     unpack(COLD_ARCHIVE, R5)
     unpack(REQUEST_ARCHIVE, REQUESTS)
+    for region, (url, expected) in OTHER_REGIONS.items():
+        archive = RAW / f"{region}.zip"
+        prepare_source(archive, url, expected)
+        unpack(archive, COLD_STARTS / region)

@@ -25,8 +25,10 @@ echo "Наблюдение 2: оценка PUR и проверка на одно
 echo "AFaaS и Huawei R5: медиана, p95 и CDF"
 "$python" src/afaas_cold_starts.py
 
-echo "Наблюдение 4: корреляция на R5 в окнах 1, 15 и 60 минут"
-"$python" src/obs4_aggregation.py
+for region in R2 R3 R4 R5; do
+    echo "Наблюдение 4: корреляция на $region в окнах 1, 15 и 60 минут"
+    "$python" src/obs4_aggregation.py --region "$region"
+done
 echo "Наблюдение 4: корреляция на AFaaS и сравнение с R5"
 "$python" src/obs4_afaas.py
 echo "Проверка расчётов на тестовых данных"

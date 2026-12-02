@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 
 DAY = pd.Timestamp("2025-04-20")
 OUT = ROOT / "results/checkpoint-2/afaas/obs4"
-R5_BASELINE = ROOT / "results/checkpoint-2/obs4/rho.csv"
+R5_BASELINE = ROOT / "results/checkpoint-2/obs4/R5/rho.csv"
 
 
 def load_events(path: Path):
