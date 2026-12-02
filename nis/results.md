@@ -13,6 +13,7 @@
 Таблицы и графики второй контрольной точки — в `results/checkpoint-2/`:
 [weights.csv](../results/checkpoint-2/obs1/weights.csv),
 [CDF при двух схемах весов](../results/checkpoint-2/obs1/cold-start-cdf-two-weightings.png),
+[pods_day30.csv](../results/checkpoint-2/obs2/pods_day30.csv),
 [pur.csv](../results/checkpoint-2/obs2/pur.csv),
 [CDF PUR](../results/checkpoint-2/obs2/pur-cdf.png).
 
